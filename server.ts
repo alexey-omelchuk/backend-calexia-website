@@ -91,6 +91,48 @@ app.post('/api/chat', async (request: FastifyRequest, reply: FastifyReply) => {
   }
 });
 
+app.post('/api/form', async (request, reply) => {
+  const { name, email, company, message } = request.body as any;
+
+  // Validación básica
+  if (
+    !name ||
+    !email ||
+    !company ||
+    !message ||
+    typeof name !== 'string' ||
+    typeof email !== 'string' ||
+    typeof company !== 'string' ||
+    typeof message !== 'string'
+  ) {
+    return reply.code(400).send({ error: 'Campos inválidos' });
+  }
+
+  // Sanitiza y valida email aquí si quieres (o en frontend)
+
+  try {
+    // Enviar datos al webhook n8n
+    const n8nWebhookUrl = process.env.N8N_WEBHOOK_FORM_URL || '';
+
+    const response = await fetch(n8nWebhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, company, message }),
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      console.error('Error webhook n8n:', text);
+      return reply.code(500).send({ error: 'Error interno al enviar datos' });
+    }
+
+    return reply.send({ success: true, message: 'Formulario enviado correctamente' });
+  } catch (error) {
+    console.error('Error enviando a webhook n8n:', error);
+    return reply.code(500).send({ error: 'Error interno del servidor' });
+  }
+});
+
 const PORT = Number(process.env.PORT) || 3001;
 
 app.listen({ port: PORT, host: '0.0.0.0' }, (err) => {
