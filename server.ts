@@ -10,7 +10,19 @@ const app = Fastify();
 const PORT = Number(process.env.PORT) || 3001;
 
 app.register(cors, {
-  origin: ['https://calexia.es'],
+  origin: ['https://calexia.es', 'https://n8n.calexia.es']
+});
+
+app.addHook('preHandler', (request, reply, done) => {
+  const origin = request.headers.origin || request.headers.referer;
+
+  if (!origin || (!origin.includes('calexia.es') && !origin.includes('n8n.calexia.es'))) {
+    // reply.status(403).send({ error: 'Forbidden: origen no permitido' });
+    reply.status(403).redirect('https://calexia.es/403');
+    return;
+  }
+
+  done();
 });
 
 // Hook para bloquear hostname backend.calexia.es con redirección 403
