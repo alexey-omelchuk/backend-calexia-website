@@ -27,6 +27,7 @@ app.post('/api/chat', async (req, res) => {
     ...req.body,
     secret: process.env.WEBHOOK_SECRET,
   };
+  
 
   try {
     const response = await fetch(process.env.N8N_WEBHOOK_URL!, {
