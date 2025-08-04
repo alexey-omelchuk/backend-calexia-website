@@ -116,7 +116,10 @@ app.post('/api/form', async (request, reply) => {
 
     const response = await fetch(n8nWebhookUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'x-webhook-secret': process.env.WEBHOOK_SECRET_HEADER  || '',
+    },
       body: JSON.stringify({ name, email, company, message }),
     });
 
