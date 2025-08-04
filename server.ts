@@ -52,7 +52,8 @@ app.post('/api/chat', async (request: FastifyRequest, reply: FastifyReply) => {
   }
 });
 
-app.listen({ port: PORT }, (err) => {
+// app.listen({ port: PORT }, (err) => {
+app.listen({ port: Number(PORT), host: '0.0.0.0' }, (err: Error | null) => {
   if (err) {
     console.error(err);
     process.exit(1);
