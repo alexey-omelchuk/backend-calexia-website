@@ -16,8 +16,11 @@ app.use(cors({
 }));
 app.use(express.json());
 
-app.get('*', (req, res) => {
-  res.status(404).redirect('https://calexia.es/404');
+app.get('*', (req, res, next) => {
+  if (req.hostname === 'backend.calexia.es') {
+    return res.status(403).redirect('https://calexia.es/403');
+  }
+  next();
 });
 
 app.post('/api/chat', async (req, res) => {
