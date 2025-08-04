@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import fetch from 'node-fetch';
+import path from 'path';
 
 
 dotenv.config();
@@ -14,6 +15,10 @@ app.use(cors({
   origin: ['https://calexia.es']
 }));
 app.use(express.json());
+
+app.get('*', (req, res) => {
+  res.status(404).redirect('https://calexia.es/404');
+});
 
 app.post('/api/chat', async (req, res) => {
   const authHeader = req.headers.authorization;
@@ -27,7 +32,7 @@ app.post('/api/chat', async (req, res) => {
     ...req.body,
     secret: process.env.WEBHOOK_SECRET,
   };
-  
+
 
   try {
     const response = await fetch(process.env.N8N_WEBHOOK_URL!, {

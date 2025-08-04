@@ -17,13 +17,17 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.1",
     "express": "^5.1.0",
-    "node-fetch": "^3.3.2"
+    "lucide-react": "^0.536.0",
+    "node-fetch": "^3.3.2",
+    "react": "^19.1.1",
+    "react-router-dom": "^7.7.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/node": "^24.1.0",
     "@types/node-fetch": "^2.6.13",
+    "@types/react-router-dom": "^5.3.3",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.2"
   }
