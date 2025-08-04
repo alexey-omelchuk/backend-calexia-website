@@ -4,6 +4,7 @@ import cors from '@fastify/cors';
 import dotenv from 'dotenv';
 import fetch from 'node-fetch';
 import fastifyFormbody from '@fastify/formbody';
+import rateLimit from '@fastify/rate-limit';
 
 dotenv.config();
 
@@ -17,12 +18,19 @@ app.register(cors, {
 
 app.register(fastifyFormbody);
 
+await app.register(rateLimit, {
+  max: 10,
+  timeWindow: '1 minute',
+});
+
+// Guarda últimos mensajes por IP para evitar spam duplicado
+const ipMessageMap = new Map<string, string>();
+
 app.addHook('preHandler', (request, reply, done) => {
   const origin = request.headers.origin || request.headers.referer;
 
   if (!origin || (!origin.includes('calexia.es') && !origin.includes('n8n.calexia.es'))) {
     reply.status(403).redirect('https://calexia.es/403');
-    // No llamar done() aquí porque ya se envió respuesta
     return;
   }
 
@@ -37,32 +45,41 @@ app.addHook('onRequest', (request, reply, done) => {
   done();
 });
 
-interface ChatPayload {
-  body: Array<{
-    sessionId: string;
-    action: string;
-    chatInput: string;
-  }>;
-}
-
 app.post('/api/chat', async (request: FastifyRequest, reply: FastifyReply) => {
-//   const authHeader = request.headers.authorization;
-//   const token = authHeader?.split(' ')[1];
+  const ip = request.ip;
 
-//   if (!token || token !== process.env.JWT_TOKEN) {
-//     return reply.status(401).send({ error: 'Unauthorized' });
-//   }
+  // Validar body y estructura
+  const body = request.body as any;
+  if (!body || !Array.isArray(body.body) || body.body.length === 0) {
+    return reply.code(400).send({ error: 'Invalid body' });
+  }
 
-  // Asegúrate que el body es de tipo JSON y no undefined
+  // Validar mensaje no vacío y longitud razonable
+  const msg = body.body[0].chatInput;
+  if (typeof msg !== 'string' || msg.trim() === '' || msg.length > 500) {
+    return reply.code(400).send({ error: 'Invalid chatInput' });
+  }
+
+  // Anti-duplicado rápido
+  const lastMsg = ipMessageMap.get(ip);
+  if (lastMsg === msg) {
+    return reply.code(429).send({ error: 'Duplicate message' });
+  }
+  ipMessageMap.set(ip, msg);
+  setTimeout(() => ipMessageMap.delete(ip), 10 * 1000); // limpia en 10 segundos
+
   const payload = {
-    ...(request.body as object),
+    ...body,
     secret: process.env.WEBHOOK_SECRET,
   };
 
   try {
     const response = await fetch(process.env.N8N_WEBHOOK_URL!, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'x-webhook-secret': process.env.WEBHOOK_SECRET_HEADER  || '',
+       },
       body: JSON.stringify(payload),
     });
 
