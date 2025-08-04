@@ -1,41 +1,41 @@
 // server.ts
-import express from 'express';
-import cors from 'cors';
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import cors from '@fastify/cors';
 import dotenv from 'dotenv';
 import fetch from 'node-fetch';
-import path from 'path';
-
 
 dotenv.config();
 
-const app = express();
-const PORT = process.env.PORT || 3001;
+const app = Fastify();
+const PORT = Number(process.env.PORT) || 3001;
 
-app.use(cors({
-  origin: ['https://calexia.es']
-}));
-app.use(express.json());
-
-app.get('*', (req, res, next) => {
-  if (req.hostname === 'backend.calexia.es') {
-    return res.status(403).redirect('https://calexia.es/403');
-  }
-  next();
+app.register(cors, {
+  origin: ['https://calexia.es'],
 });
 
-app.post('/api/chat', async (req, res) => {
-  const authHeader = req.headers.authorization;
+// Hook para bloquear hostname backend.calexia.es con redirección 403
+app.addHook('onRequest', (request, reply, done) => {
+  if (request.hostname === 'backend.calexia.es' && request.method === 'GET') {
+    reply.status(403).redirect('https://calexia.es/403');
+    return;
+  }
+  done();
+});
+
+
+app.post('/api/chat', async (request: FastifyRequest, reply: FastifyReply) => {
+  const authHeader = request.headers.authorization;
   const token = authHeader?.split(' ')[1];
 
   if (!token || token !== process.env.JWT_TOKEN) {
-    return res.status(401).json({ error: 'Unauthorized' });
+    return reply.status(401).send({ error: 'Unauthorized' });
   }
 
+  // Asegúrate que el body es de tipo JSON y no undefined
   const payload = {
-    ...req.body,
+    ...(request.body as object),
     secret: process.env.WEBHOOK_SECRET,
   };
-
 
   try {
     const response = await fetch(process.env.N8N_WEBHOOK_URL!, {
@@ -45,13 +45,17 @@ app.post('/api/chat', async (req, res) => {
     });
 
     const data = await response.json();
-    res.json(data);
+    return reply.send(data);
   } catch (error) {
     console.error('Error llamando a n8n:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    return reply.status(500).send({ error: 'Error interno del servidor' });
   }
 });
 
-app.listen(PORT, () => {
+app.listen({ port: PORT }, (err) => {
+  if (err) {
+    console.error(err);
+    process.exit(1);
+  }
   console.log(`Servidor escuchando en http://localhost:${PORT}`);
 });
