@@ -46,12 +46,12 @@ interface ChatPayload {
 }
 
 app.post('/api/chat', async (request: FastifyRequest, reply: FastifyReply) => {
-  const authHeader = request.headers.authorization;
-  const token = authHeader?.split(' ')[1];
+//   const authHeader = request.headers.authorization;
+//   const token = authHeader?.split(' ')[1];
 
-  if (!token || token !== process.env.JWT_TOKEN) {
-    return reply.status(401).send({ error: 'Unauthorized' });
-  }
+//   if (!token || token !== process.env.JWT_TOKEN) {
+//     return reply.status(401).send({ error: 'Unauthorized' });
+//   }
 
   // Asegúrate que el body es de tipo JSON y no undefined
   const payload = {
