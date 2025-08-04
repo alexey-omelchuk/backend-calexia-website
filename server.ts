@@ -112,7 +112,7 @@ app.post('/api/form', async (request, reply) => {
 
   try {
     // Enviar datos al webhook n8n
-    const n8nWebhookUrl = process.env.N8N_WEBHOOK_FORM_URL || '';
+    const n8nWebhookUrl = process.env.VITE_N8N_WEBHOOK_FORM_URL || '';
 
     const response = await fetch(n8nWebhookUrl, {
       method: 'POST',
