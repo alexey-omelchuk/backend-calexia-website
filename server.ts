@@ -1,31 +1,34 @@
-// server.ts
-import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify from 'fastify';
+import type { FastifyRequest, FastifyReply } from 'fastify';
 import cors from '@fastify/cors';
 import dotenv from 'dotenv';
 import fetch from 'node-fetch';
+import fastifyFormbody from '@fastify/formbody';
 
 dotenv.config();
 
-const app = Fastify();
-const PORT = Number(process.env.PORT) || 3001;
+const app = Fastify({
+  logger: true,
+});
 
 app.register(cors, {
-  origin: ['https://calexia.es', 'https://n8n.calexia.es']
+  origin: ['https://calexia.es', 'https://n8n.calexia.es'],
 });
+
+app.register(fastifyFormbody);
 
 app.addHook('preHandler', (request, reply, done) => {
   const origin = request.headers.origin || request.headers.referer;
 
   if (!origin || (!origin.includes('calexia.es') && !origin.includes('n8n.calexia.es'))) {
-    // reply.status(403).send({ error: 'Forbidden: origen no permitido' });
     reply.status(403).redirect('https://calexia.es/403');
+    // No llamar done() aquí porque ya se envió respuesta
     return;
   }
 
   done();
 });
 
-// Hook para bloquear hostname backend.calexia.es con redirección 403
 app.addHook('onRequest', (request, reply, done) => {
   if (request.hostname === 'backend.calexia.es' && request.method === 'GET') {
     reply.status(403).redirect('https://calexia.es/403');
@@ -34,6 +37,13 @@ app.addHook('onRequest', (request, reply, done) => {
   done();
 });
 
+interface ChatPayload {
+  body: Array<{
+    sessionId: string;
+    action: string;
+    chatInput: string;
+  }>;
+}
 
 app.post('/api/chat', async (request: FastifyRequest, reply: FastifyReply) => {
   const authHeader = request.headers.authorization;
@@ -64,11 +74,12 @@ app.post('/api/chat', async (request: FastifyRequest, reply: FastifyReply) => {
   }
 });
 
-// app.listen({ port: PORT }, (err) => {
-app.listen({ port: Number(PORT), host: '0.0.0.0' }, (err: Error | null) => {
+const PORT = Number(process.env.PORT) || 3001;
+
+app.listen({ port: PORT, host: '0.0.0.0' }, (err) => {
   if (err) {
-    console.error(err);
+    app.log.error(err);
     process.exit(1);
   }
-  console.log(`Servidor escuchando en http://localhost:${PORT}`);
+  app.log.info(`Servidor escuchando en http://localhost:${PORT}`);
 });
