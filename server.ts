@@ -13,7 +13,7 @@ const app = Fastify({
 });
 
 app.register(cors, {
-  origin: ['https://calexia.es', 'https://n8n.calexia.es'],
+  origin: ['https://calexia.es', 'https://n8n.calexia.es', 'https://landing.calexia.es'],
 });
 
 app.register(fastifyFormbody);
