@@ -152,12 +152,12 @@ app.post('/api/form/agente-rag', async (request: FastifyRequest, reply: FastifyR
     });
   }
 
-  const { nombre, apellido, email, empresaUrl } = body;
+  const { name, lastName, email, companyUrl } = body;
 
   // Validar campos obligatorios
-  if (!nombre || !apellido || !email ||
-      typeof nombre !== 'string' || 
-      typeof apellido !== 'string' || 
+  if (!name || !lastName || !email ||
+      typeof name !== 'string' || 
+      typeof lastName !== 'string' || 
       typeof email !== 'string') {
     return reply.code(400).send({ 
       success: false,
@@ -177,7 +177,7 @@ app.post('/api/form/agente-rag', async (request: FastifyRequest, reply: FastifyR
   }
 
   // Validar longitud de campos
-  if (nombre.length > 100 || apellido.length > 100 || email.length > 255) {
+  if (name.length > 100 || lastName.length > 100 || email.length > 255) {
     return reply.code(400).send({ 
       success: false,
       message: 'Los campos exceden la longitud permitida',
@@ -186,9 +186,9 @@ app.post('/api/form/agente-rag', async (request: FastifyRequest, reply: FastifyR
   }
 
   // Validar URL de empresa si se proporciona
-  if (empresaUrl && typeof empresaUrl === 'string' && empresaUrl.trim() !== '') {
+  if (companyUrl && typeof companyUrl === 'string' && companyUrl.trim() !== '') {
     try {
-      new URL(empresaUrl);
+      new URL(companyUrl);
     } catch {
       return reply.code(400).send({ 
         success: false,
@@ -212,10 +212,10 @@ app.post('/api/form/agente-rag', async (request: FastifyRequest, reply: FastifyR
   setTimeout(() => ipMessageMap.delete(signature), 60 * 1000); // 1 minuto
 
   const payload = {
-    nombre: nombre.trim(),
-    apellido: apellido.trim(),
+    name: name.trim(),
+    lastName: lastName.trim(),
     email: email.trim().toLowerCase(),
-    empresaUrl: empresaUrl?.trim() || null,
+    companyUrl: companyUrl?.trim() || null,
     timestamp: new Date().toISOString(),
     ip: ip,
     secret: process.env.WEBHOOK_SECRET,
