@@ -88,6 +88,7 @@ app.post('/api/chat', async (request: FastifyRequest, reply: FastifyReply) => {
   } catch (error) {
     console.error('Error llamando a n8n:', error);
     return reply.status(500).send({ error: 'Error interno del servidor' });
+    
   }
 });
 
