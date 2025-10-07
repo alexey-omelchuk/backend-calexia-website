@@ -219,7 +219,7 @@ app.post('/api/form/agente-rag', async (request: FastifyRequest, reply: FastifyR
     email: email.trim().toLowerCase(),
     companyUrl: companyUrl?.trim() || null,
     timestamp: new Date().toISOString(),
-    id: id.trim()
+    id: id.trim(),
     secret: process.env.WEBHOOK_SECRET,
   };
 
