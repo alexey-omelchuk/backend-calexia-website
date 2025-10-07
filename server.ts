@@ -136,6 +136,53 @@ app.post('/api/form', async (request, reply) => {
   }
 });
 
+app.post('/api/video', async (request: FastifyRequest, reply: FastifyReply) => {
+  const ip = request.ip;
+
+  // Validar body y estructura
+  const body = request.body as any;
+  if (!body || typeof body !== 'object') {
+    return reply.code(400).send({ error: 'Invalid body' });
+  }
+
+  // Puedes adaptar la validación a tu payload (por ejemplo, videoUrl o similar)
+  if (!body.videoUrl || typeof body.videoUrl !== 'string') {
+    return reply.code(400).send({ error: 'Missing or invalid videoUrl' });
+  }
+
+  // Anti-duplicado rápido
+  const lastMsg = ipMessageMap.get(ip);
+  const signature = JSON.stringify(body);
+  if (lastMsg === signature) {
+    return reply.code(429).send({ error: 'Duplicate message' });
+  }
+  ipMessageMap.set(ip, signature);
+  setTimeout(() => ipMessageMap.delete(ip), 10 * 1000);
+
+  const payload = {
+    ...body,
+    secret: process.env.WEBHOOK_SECRET,
+  };
+
+  try {
+    const response = await fetch(process.env.N8N_WEBHOOK_VIDEO_URL!, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-webhook-secret': process.env.WEBHOOK_SECRET_HEADER || '',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await response.json();
+    return reply.send(data);
+  } catch (error) {
+    console.error('Error llamando a n8n (video):', error);
+    return reply.status(500).send({ error: 'Error interno del servidor' });
+  }
+});
+
+
 const PORT = Number(process.env.PORT) || 3001;
 
 app.listen({ port: PORT, host: '0.0.0.0' }, (err) => {
