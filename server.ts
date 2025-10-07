@@ -88,7 +88,7 @@ app.post('/api/chat', async (request: FastifyRequest, reply: FastifyReply) => {
   } catch (error) {
     console.error('Error llamando a n8n:', error);
     return reply.status(500).send({ error: 'Error interno del servidor' });
-    
+
   }
 });
 
@@ -143,6 +143,7 @@ app.post('/api/form', async (request, reply) => {
 app.post('/api/form/agente-rag', async (request: FastifyRequest, reply: FastifyReply) => {
   const ip = request.ip;
   const body = request.body as any;
+  const id = "agente-rag";
 
   // Validación de campos requeridos
   if (!body || typeof body !== 'object') {
@@ -218,7 +219,7 @@ app.post('/api/form/agente-rag', async (request: FastifyRequest, reply: FastifyR
     email: email.trim().toLowerCase(),
     companyUrl: companyUrl?.trim() || null,
     timestamp: new Date().toISOString(),
-    ip: ip,
+    id: id.trim()
     secret: process.env.WEBHOOK_SECRET,
   };
 
