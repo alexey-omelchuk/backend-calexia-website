@@ -272,56 +272,6 @@ app.post('/api/form/agente-rag', async (request: FastifyRequest, reply: FastifyR
   }
 });
 
-app.post('/api/video', async (request: FastifyRequest, reply: FastifyReply) => {
-const ip = request.ip;
-
-// Validar estructura del body
-const body = request.body as any;
-if (!body || typeof body !== 'object') {
-return reply.code(400).send({ error: 'Invalid body' });
-}
-
-// Puedes adaptar la validación según tu payload (por ejemplo, un campo videoUrl o email)
-if (!body.videoUrl || typeof body.videoUrl !== 'string') {
-return reply.code(400).send({ error: 'Missing or invalid videoUrl' });
-}
-
-// Evitar duplicados rápidos por IP
-const signature = JSON.stringify(body);
-const lastMsg = ipMessageMap.get(ip);
-if (lastMsg === signature) {
-return reply.code(429).send({ error: 'Duplicate message' });
-}
-ipMessageMap.set(ip, signature);
-setTimeout(() => ipMessageMap.delete(ip), 10 * 1000); // limpiar en 10s
-
-// Construir payload
-const payload = {
-...body,
-secret: process.env.WEBHOOK_SECRET,
-};
-
-try {
-// Enviar al workflow de n8n
-const response = await fetch(process.env.N8N_WEBHOOK_VIDEO_URL!, {
-method: 'POST',
-headers: {
-'Content-Type': 'application/json',
-'x-webhook-secret': process.env.WEBHOOK_SECRET_HEADER || '',
-},
-body: JSON.stringify(payload),
-});
-
-```
-const data = await response.json();
-return reply.send(data);
-```
-
-} catch (error) {
-console.error('Error llamando a n8n (video):', error);
-return reply.status(500).send({ error: 'Error interno del servidor' });
-}
-});
 
 
 
