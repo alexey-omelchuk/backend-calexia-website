@@ -136,6 +136,142 @@ app.post('/api/form', async (request, reply) => {
   }
 });
 
+// ============================================
+// NUEVA RUTA: Formulario Agente RAG
+// ============================================
+app.post('/api/form/agente-rag', async (request: FastifyRequest, reply: FastifyReply) => {
+  const ip = request.ip;
+  const body = request.body as any;
+
+  // Validación de campos requeridos
+  if (!body || typeof body !== 'object') {
+    return reply.code(400).send({ 
+      success: false,
+      message: 'Datos inválidos',
+      error: 'Invalid body structure' 
+    });
+  }
+
+  const { nombre, apellido, email, empresaUrl } = body;
+
+  // Validar campos obligatorios
+  if (!nombre || !apellido || !email ||
+      typeof nombre !== 'string' || 
+      typeof apellido !== 'string' || 
+      typeof email !== 'string') {
+    return reply.code(400).send({ 
+      success: false,
+      message: 'Por favor, completa todos los campos obligatorios',
+      error: 'Missing required fields' 
+    });
+  }
+
+  // Validar formato de email
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    return reply.code(400).send({ 
+      success: false,
+      message: 'El email no tiene un formato válido',
+      error: 'Invalid email format' 
+    });
+  }
+
+  // Validar longitud de campos
+  if (nombre.length > 100 || apellido.length > 100 || email.length > 255) {
+    return reply.code(400).send({ 
+      success: false,
+      message: 'Los campos exceden la longitud permitida',
+      error: 'Field length exceeded' 
+    });
+  }
+
+  // Validar URL de empresa si se proporciona
+  if (empresaUrl && typeof empresaUrl === 'string' && empresaUrl.trim() !== '') {
+    try {
+      new URL(empresaUrl);
+    } catch {
+      return reply.code(400).send({ 
+        success: false,
+        message: 'La URL de la empresa no es válida',
+        error: 'Invalid company URL' 
+      });
+    }
+  }
+
+  // Anti-duplicado: evitar envíos múltiples del mismo usuario
+  const signature = `${ip}-${email}`;
+  const lastSubmission = ipMessageMap.get(signature);
+  if (lastSubmission) {
+    return reply.code(429).send({ 
+      success: false,
+      message: 'Ya has enviado este formulario recientemente. Por favor, espera un momento.',
+      error: 'Duplicate submission' 
+    });
+  }
+  ipMessageMap.set(signature, Date.now().toString());
+  setTimeout(() => ipMessageMap.delete(signature), 60 * 1000); // 1 minuto
+
+  const payload = {
+    nombre: nombre.trim(),
+    apellido: apellido.trim(),
+    email: email.trim().toLowerCase(),
+    empresaUrl: empresaUrl?.trim() || null,
+    timestamp: new Date().toISOString(),
+    ip: ip,
+    secret: process.env.WEBHOOK_SECRET,
+  };
+
+  try {
+    // Asegúrate de agregar esta variable en tu .env
+    const n8nWebhookUrl = process.env.N8N_WEBHOOK_AGENTE_RAG_URL;
+
+    if (!n8nWebhookUrl) {
+      console.error('N8N_WEBHOOK_AGENTE_RAG_URL no está configurado');
+      return reply.code(500).send({ 
+        success: false,
+        message: 'Error de configuración del servidor',
+        error: 'Webhook URL not configured' 
+      });
+    }
+
+    const response = await fetch(n8nWebhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-webhook-secret': process.env.WEBHOOK_SECRET_HEADER || '',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      console.error('Error webhook n8n (agente-rag):', text);
+      return reply.code(500).send({ 
+        success: false,
+        message: 'Error al procesar el formulario',
+        error: 'Webhook request failed' 
+      });
+    }
+
+    const data = await response.json();
+
+    return reply.send({ 
+      success: true, 
+      message: 'Formulario enviado correctamente',
+      redirectUrl: '/video/agente-rag', // Ajusta según tu estructura
+      data: data
+    });
+
+  } catch (error) {
+    console.error('Error enviando a webhook n8n (agente-rag):', error);
+    return reply.code(500).send({ 
+      success: false,
+      message: 'Error interno del servidor',
+      error: 'Internal server error' 
+    });
+  }
+});
+
 app.post('/api/video', async (request: FastifyRequest, reply: FastifyReply) => {
   const ip = request.ip;
 
