@@ -17,18 +17,19 @@
     "@fastify/cors": "^11.1.0",
     "@fastify/formbody": "^8.0.2",
     "@fastify/rate-limit": "^10.3.0",
-    "cors": "^2.8.5",
     "dotenv": "^17.2.1",
-    "express": "^5.1.0",
-    "fastify": "^5.4.0",
+    "fastify": "^5.8.5",
     "node-fetch": "^3.3.2"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.3",
     "@types/node": "^24.1.0",
     "@types/node-fetch": "^2.6.13",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.2"
+  },
+  "overrides": {
+    "ajv": "^8.20.0",
+    "diff": "^5.2.0",
+    "fast-uri": "^3.1.2"
   }
 }
