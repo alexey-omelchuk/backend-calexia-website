@@ -1,0 +1,27 @@
+# On every push and pull request: install, check for high/critical vulnerabilities and build.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_DIRS: "."
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install, audit and build each project
+        run: |
+          for d in $PROJECT_DIRS; do
+            echo "== $d"
+            (cd "$d" && npm ci --no-fund && npm audit --audit-level=high && npm run build --if-present) || exit 1
+          done

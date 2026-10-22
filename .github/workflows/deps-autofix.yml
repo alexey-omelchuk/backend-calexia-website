@@ -1,0 +1,61 @@
+# Keeps every npm package up to date and with 0 known vulnerabilities, automatically, every day.
+# For each folder in PROJECT_DIRS (.github/scripts/deps-update.sh):
+#   newest versions (majors included, peer-compatible) -> npm audit fix -> npm audit fix --force
+#   -> must install cleanly and build; if not, only safe (minor/patch) updates.
+# Then commit and push to the default branch (the hosting redeploys on push).
+# If a vulnerability with no fix is left, or nothing builds, the run fails and GitHub emails you.
+name: Dependencies auto-update
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deps-autofix
+  cancel-in-progress: false
+
+env:
+  PROJECT_DIRS: "."
+  # Smoke test: the server must start and stay up for 6 seconds.
+  SMOKE_CMD: "PORT=3999 node dist/server.js & pid=$!; sleep 6; kill -0 $pid && kill $pid"
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Update each project
+        run: |
+          status=0
+          for d in $PROJECT_DIRS; do
+            bash .github/scripts/deps-update.sh "$d" || status=1
+          done
+          exit $status
+
+      - name: Commit and push
+        if: always()
+        run: |
+          files=$(git ls-files -m -- '*package.json' '*package-lock.json')
+          if [ -z "$files" ]; then echo "Everything is already up to date."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $files
+          git commit -m "chore(deps): automatic update and npm audit fix"
+          git push
+
+      - name: There must be 0 vulnerabilities
+        run: |
+          status=0
+          for d in $PROJECT_DIRS; do
+            echo "== $d"; (cd "$d" && npm audit --audit-level=low) || status=1
+          done
+          exit $status
